@@ -1,0 +1,9 @@
+{
+  "name": "quest-board-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@google/genai": "^3.8.0"
+  }
+}

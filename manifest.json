@@ -1,0 +1,17 @@
+{
+  "name": "Квест-Доска — ИИ-игра для дел",
+  "short_name": "Квест-Доска",
+  "description": "Превращает большие дела и свалку из Избранного в RPG-квесты с микро-шагами и ИИ-дроблением.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#6366f1",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
