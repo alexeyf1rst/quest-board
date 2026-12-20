@@ -257,7 +257,7 @@
   }
 
   function getSelectedModel() {
-    try { return localStorage.getItem(AI_MODEL_STORAGE) || 'gemini-4-hydrogen'; } catch { return 'gemini-4-hydrogen'; }
+    try { return localStorage.getItem(AI_MODEL_STORAGE) || 'gemini-helium'; } catch { return 'gemini-helium'; }
   }
 
   function hasAiReady() {

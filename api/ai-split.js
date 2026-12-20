@@ -72,16 +72,16 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { mode = 'split', text = '', model = 'gemini-4-hydrogen' } = req.body || {};
+    const { mode = 'split', text = '', model = 'gemini-helium' } = req.body || {};
     if (!String(text).trim()) {
       return res.status(400).json({ error: 'Empty text' });
     }
 
     const ai = new GoogleGenAI({ apiKey });
     const interaction = await ai.interactions.create({
-      model: ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-4-neon'].includes(model)
+      model: ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-4-neon'].includes(model)
         ? model
-        : 'gemini-4-hydrogen',
+        : 'gemini-helium',
       system_instruction: SYSTEM_PROMPT,
       input: buildPrompt(mode, String(text).slice(0, 4000)),
       store: false,
