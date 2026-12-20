@@ -330,13 +330,13 @@
   }
 
   async function callAi(mode, text) {
-    const model = getSelectedModel();
+    const selectedModel = getSelectedModel();
 
     if (serverAiAvailable) {
       const res = await fetch('./api/ai-split', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode, text, model })
+        body: JSON.stringify({ mode, text, model: selectedModel })
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -348,34 +348,52 @@
     const key = getClientApiKey();
     if (!key) throw new Error('NO_KEY');
 
-    const res = await fetch('https://generativelanguage.googleapis.com/v1/interactions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': key
-      },
-      body: JSON.stringify({
-        model,
-        system_instruction: AI_SYSTEM_PROMPT,
-        input: buildAiPrompt(mode, text.slice(0, 4000)),
-        store: false,
-        response_format: {
-          type: 'text',
-          mime_type: 'application/json',
-          schema: getAiSchema(mode)
-        }
-      })
-    });
+    const chain = [...new Set([
+      selectedModel,
+      'gemini-helium',
+      'gemini-3.5-flash-lite',
+      'gemini-3.1-flash-lite',
+      'gemini-4-hydrogen'
+    ])];
 
-    if (!res.ok) {
+    let lastErr = null;
+    for (const m of chain) {
+      const res = await fetch('https://generativelanguage.googleapis.com/v1/interactions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': key
+        },
+        body: JSON.stringify({
+          model: m,
+          system_instruction: AI_SYSTEM_PROMPT,
+          input: buildAiPrompt(mode, text.slice(0, 4000)),
+          store: false,
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: getAiSchema(mode)
+          }
+        })
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        const rawText = extractInteractionText(data);
+        return JSON.parse(rawText);
+      }
+
       const errData = await res.json().catch(() => ({}));
       const msg = errData?.error?.message || `Gemini API ошибка (${res.status})`;
-      throw new Error(msg);
+      lastErr = new Error(msg);
+
+      // Stop immediately on auth/key errors; retry next model on 404/429/500/503/high demand
+      const retryable = [404, 429, 500, 502, 503, 504].includes(res.status)
+        || /high demand|overload|unavailable|not found|resource exhausted/i.test(msg);
+      if (!retryable) throw lastErr;
     }
 
-    const data = await res.json();
-    const rawText = extractInteractionText(data);
-    return JSON.parse(rawText);
+    throw lastErr || new Error('Все модели Gemini временно перегружены');
   }
 
   // URL Share import/export

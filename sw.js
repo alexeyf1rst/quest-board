@@ -1,5 +1,5 @@
-const CACHE_NAME = 'quest-board-pwa-v2';
-const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'quest-board-pwa-v3';
+const ASSETS = ['./', './index.html', './styles.css?v=3', './app.js?v=3', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -15,23 +15,21 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Network-first so updates on GitHub Pages appear immediately; falls back to cache offline
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  if (url.pathname.startsWith('/api/') || url.hostname.includes('googleapis.com')) {
+  if (event.request.method !== 'GET' || url.pathname.startsWith('/api/') || url.hostname.includes('googleapis.com')) {
     return;
   }
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request)
-        .then((res) => {
-          if (res && res.status === 200 && event.request.method === 'GET') {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || networkFetch;
-    })
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request))
   );
 });

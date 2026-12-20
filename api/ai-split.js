@@ -78,22 +78,31 @@ export default async function handler(req, res) {
     }
 
     const ai = new GoogleGenAI({ apiKey });
-    const interaction = await ai.interactions.create({
-      model: ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-4-neon'].includes(model)
-        ? model
-        : 'gemini-helium',
-      system_instruction: SYSTEM_PROMPT,
-      input: buildPrompt(mode, String(text).slice(0, 4000)),
-      store: false,
-      response_format: {
-        type: 'text',
-        mime_type: 'application/json',
-        schema: getSchema(mode)
-      }
-    });
+    const allowed = ['gemini-helium', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-4-hydrogen', 'gemini-4-neon'];
+    const primary = allowed.includes(model) ? model : 'gemini-helium';
+    const chain = [...new Set([primary, 'gemini-helium', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-4-hydrogen'])];
 
-    const parsed = JSON.parse(interaction.output_text || '{}');
-    return res.status(200).json(parsed);
+    let lastErr = null;
+    for (const m of chain) {
+      try {
+        const interaction = await ai.interactions.create({
+          model: m,
+          system_instruction: SYSTEM_PROMPT,
+          input: buildPrompt(mode, String(text).slice(0, 4000)),
+          store: false,
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: getSchema(mode)
+          }
+        });
+        const parsed = JSON.parse(interaction.output_text || '{}');
+        return res.status(200).json(parsed);
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    throw lastErr || new Error('All Gemini models temporarily unavailable');
   } catch (err) {
     return res.status(500).json({ error: err?.message || 'AI request failed' });
   }
